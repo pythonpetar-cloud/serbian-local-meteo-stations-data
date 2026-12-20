@@ -22,8 +22,9 @@ The project has two interfaces on top of the same aggregation logic:
 - **Telegram bot** (`python-telegram-bot`) -- `/station <name>` fetches a
   station by name (diacritics optional -- "Fruska gora" resolves to
   "Fruška gora"), `/stations` lists all available stations as deep links
-  you can tap directly, and `/rajac` is a shortcut for a specific station
-  with richer data (fog risk, trail state, hiking index, rapid-change alerts).
+  you can tap directly, `/rajac` is a shortcut for a specific station
+  with richer data (fog risk, trail state, hiking index, rapid-change alerts),
+  and `/map` sends a live wind map image (see below).
 
 Data fetching, message formatting, and bot command handling live in
 separate modules, so the same underlying data can be reused by either
@@ -47,13 +48,22 @@ interface without duplication.
   km/h is derived as m/s × 3.6
 - Telegram deep-linking: tapping a station in `/stations` opens the bot
   with that station pre-selected, no typing required
+- `/map` wind map: a freshly drawn image of the whole flumen.club network
+  (Croatia, Serbia, Bosnia and Herzegovina, Montenegro). Model wind from
+  Open-Meteo is the background colour and streamlines; each station's
+  measured wind is a coloured dot with its speed in m/s and an arrow
+  pointing where the wind blows. `/map serbia`, `/map croatia` and
+  `/map montenegro` zoom in (Serbian names work too), buttons under the
+  image switch region, and the caption lists the five strongest stations.
+  Rajac is not on the map. Maps are cached for 2 minutes and the model
+  grid for 1 hour, to stay within Open-Meteo's free limits
 - Diacritic-insensitive station name matching for typing convenience
 - Per-station error isolation -- one failing station doesn't break a
   multi-station request
 
 ## Tech stack
 
-Python · FastAPI · httpx (async) · python-telegram-bot · requests
+Python · FastAPI · httpx (async) · python-telegram-bot · matplotlib
 
 ## Project structure
 
@@ -62,6 +72,8 @@ Python · FastAPI · httpx (async) · python-telegram-bot · requests
 ├── main.py           # FastAPI app and routes
 ├── weather.py         # station data fetching, normalization, name matching
 ├── formatter.py        # Telegram message formatting (HTML)
+├── windmap.py          # /map wind map: data fetching and drawing
+├── data/borders.json   # country borders for the map (Natural Earth)
 └── telegram_bot.py      # bot commands and handlers
 ```
 
@@ -70,7 +82,7 @@ Python · FastAPI · httpx (async) · python-telegram-bot · requests
 ```bash
 git clone https://github.com/pythonpetar-cloud/REPO-NAME.git
 cd REPO-NAME
-pip install fastapi httpx python-telegram-bot python-dotenv uvicorn
+pip install -r requirements.txt
 ```
 
 Create a `.env` file:
