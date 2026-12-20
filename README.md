@@ -42,7 +42,9 @@ interface without duplication.
 - One custom station (Rajac) has a different upstream shape entirely
   (fog risk, trail conditions, rapid-change alerts) and is normalized into
   the same interface as the standard stations
-- Wind speeds reported in both km/h and m/s, since paragliders think in m/s
+- Wind is shown in m/s, since paragliders think in m/s, with km/h in
+  brackets. All station APIs (flumen.club and Rajac) send wind in m/s;
+  km/h is derived as m/s × 3.6
 - Telegram deep-linking: tapping a station in `/stations` opens the bot
   with that station pre-selected, no typing required
 - Diacritic-insensitive station name matching for typing convenience
