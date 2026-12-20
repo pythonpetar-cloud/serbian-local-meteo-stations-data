@@ -83,6 +83,15 @@ def kmh_to_ms(value):
     return round(float(value) / 3.6, 1)
 
 
+def local_station_tz():
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo("Europe/Belgrade")
+    except Exception:
+        # Python < 3.9 or no tz database: fall back to machine local time
+        return None
+
+
 def data_age_seconds(value) -> int | None:
     if not value:
         return None
@@ -93,7 +102,11 @@ def data_age_seconds(value) -> int | None:
         return None
 
     if observed.tzinfo is None:
-        return None
+        # flumen.club sends Serbian local time without an offset
+        tz = local_station_tz()
+        if tz is None:
+            return int((datetime.now() - observed).total_seconds())
+        observed = observed.replace(tzinfo=tz)
 
     return int((datetime.now(timezone.utc) - observed).total_seconds())
 
@@ -159,6 +172,17 @@ async def get_rajac_data():
     }
 
 
+def first_item(items) -> dict:
+    return items[0] if items else {}
+
+
+def first_record(payload, key: str) -> dict:
+    table = payload[key]
+    if not table["records"]:
+        return {}
+    return dict(zip(table["columns"], table["records"][0]))
+
+
 async def get_station_data(station_id: int):
     if station_id == 25:
         return await get_rajac_data()
@@ -221,27 +245,23 @@ async def get_station_data(station_id: int):
         zip(now_data["columns"], now_data["records"][0])
     )
 
-    rt = rain_trend.json()[0]
+    # Rolling-window endpoints return no rows once a station
+    # has been silent for a while, so treat them as optional.
+    rt = first_item(rain_trend.json())
 
-    i15_data = interval15.json()["Interval15"]
-    i15_rec = dict(
-        zip(i15_data["columns"], i15_data["records"][0])
-    )
+    i15_rec = first_record(interval15.json(), "Interval15")
+    i30_rec = first_record(interval30.json(), "Interval30")
+    i60_rec = first_record(interval60.json(), "Interval60")
 
-    i30_data = interval30.json()["Interval30"]
-    i30_rec = dict(
-        zip(i30_data["columns"], i30_data["records"][0])
-    )
-
-    i60_data = interval60.json()["Interval60"]
-    i60_rec = dict(
-        zip(i60_data["columns"], i60_data["records"][0])
-    )
+    dir15 = first_item(avg15.json()).get("WIND_DIR")
+    dir30 = first_item(avg30.json()).get("WIND_DIR")
+    dir60 = first_item(avg60.json()).get("WIND_DIR")
 
     return {
         "station": stations[station_id],
         "station_id": station_id,
         "time": format_time(now_rec["SEND_TIME"]),
+        "data_age_sec": data_age_seconds(now_rec["SEND_TIME"]),
 
         "conditions": {
             "temperature": rf(now_rec["TEMPERATURE"]),
@@ -263,48 +283,48 @@ async def get_station_data(station_id: int):
             "max_ms": kmh_to_ms(now_rec["WIND_MAX"]),
 
             "avg_15": {
-                "speed": rf(i15_rec["AVG(`WIND_SP`)"]),
-                "speed_ms": kmh_to_ms(i15_rec["AVG(`WIND_SP`)"]),
-                "gust": rf(i15_rec["AVG(`WIND_GUST`)"]),
-                "gust_ms": kmh_to_ms(i15_rec["AVG(`WIND_GUST`)"]),
-                "max": rf(i15_rec["AVG(`WIND_MAX`)"]),
-                "max_ms": kmh_to_ms(i15_rec["AVG(`WIND_MAX`)"]),
-                "direction": avg15.json()[0]["WIND_DIR"],
+                "speed": rf(i15_rec.get("AVG(`WIND_SP`)")),
+                "speed_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_SP`)")),
+                "gust": rf(i15_rec.get("AVG(`WIND_GUST`)")),
+                "gust_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_GUST`)")),
+                "max": rf(i15_rec.get("AVG(`WIND_MAX`)")),
+                "max_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_MAX`)")),
+                "direction": dir15,
             },
 
             "avg_30": {
-                "speed": rf(i30_rec["AVG(`WIND_SP`)"]),
-                "speed_ms": kmh_to_ms(i30_rec["AVG(`WIND_SP`)"]),
-                "gust": rf(i30_rec["AVG(`WIND_GUST`)"]),
-                "gust_ms": kmh_to_ms(i30_rec["AVG(`WIND_GUST`)"]),
-                "max": rf(i30_rec["AVG(`WIND_MAX`)"]),
-                "max_ms": kmh_to_ms(i30_rec["AVG(`WIND_MAX`)"]),
-                "direction": avg30.json()[0]["WIND_DIR"],
+                "speed": rf(i30_rec.get("AVG(`WIND_SP`)")),
+                "speed_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_SP`)")),
+                "gust": rf(i30_rec.get("AVG(`WIND_GUST`)")),
+                "gust_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_GUST`)")),
+                "max": rf(i30_rec.get("AVG(`WIND_MAX`)")),
+                "max_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_MAX`)")),
+                "direction": dir30,
             },
 
             "avg_60": {
-                "speed": rf(i60_rec["AVG(`WIND_SP`)"]),
-                "speed_ms": kmh_to_ms(i60_rec["AVG(`WIND_SP`)"]),
-                "gust": rf(i60_rec["AVG(`WIND_GUST`)"]),
-                "gust_ms": kmh_to_ms(i60_rec["AVG(`WIND_GUST`)"]),
-                "max": rf(i60_rec["AVG(`WIND_MAX`)"]),
-                "max_ms": kmh_to_ms(i60_rec["AVG(`WIND_MAX`)"]),
-                "direction": avg60.json()[0]["WIND_DIR"],
+                "speed": rf(i60_rec.get("AVG(`WIND_SP`)")),
+                "speed_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_SP`)")),
+                "gust": rf(i60_rec.get("AVG(`WIND_GUST`)")),
+                "gust_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_GUST`)")),
+                "max": rf(i60_rec.get("AVG(`WIND_MAX`)")),
+                "max_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_MAX`)")),
+                "direction": dir60,
             },
         },
 
         "rain": {
             "current": rf(now_rec["RAIN"]),
-            "1h": rf(rt["rainHour"]),
-            "day": rf(rt["rainDay"]),
+            "1h": rf(rt.get("rainHour")),
+            "day": rf(rt.get("rainDay")),
         },
 
         "trends": {
-            "temperature": rf(rt["diff_Temp_hour"]),
-            "pressure": rf(rt["diff_Pressure_hour"]),
-            "humidity": rf(rt["diff_MOIST_hour"]),
-            "cloud": rf(rt["diff_CLOUD_hour"]),
-            "dew_point": rf(rt["diff_D_POINT_hour"]),
-            "heat_index": rf(rt["diff_HEAT_INDEX_hour"]),
+            "temperature": rf(rt.get("diff_Temp_hour")),
+            "pressure": rf(rt.get("diff_Pressure_hour")),
+            "humidity": rf(rt.get("diff_MOIST_hour")),
+            "cloud": rf(rt.get("diff_CLOUD_hour")),
+            "dew_point": rf(rt.get("diff_D_POINT_hour")),
+            "heat_index": rf(rt.get("diff_HEAT_INDEX_hour")),
         },
     }
