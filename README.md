@@ -1,9 +1,9 @@
-# Local Meteo API
+# Local Meteo Assistant
 
 A weather data aggregator built for paragliders and outdoor athletes -- pulls
 real-time conditions (wind, pressure, rain, gust alerts) from several
 independent Serbian weather station APIs and makes them available through a
-REST API and a Telegram bot.
+Telegram bot.
 
 ## Why
 
@@ -15,31 +15,27 @@ Telegram instead of requiring a browser and a bookmark list.
 
 ## How it works
 
-The project has two interfaces on top of the same aggregation logic:
+The project is a Telegram bot (`python-telegram-bot`):
 
-- **REST API** (FastAPI) -- `GET /station/{id}` and `GET /stations` return
-  live, normalized data for one or all stations.
-- **Telegram bot** (`python-telegram-bot`) -- `/station <name>` fetches a
+- `/station <name>` fetches a
   station by name (diacritics optional -- "Fruska gora" resolves to
-  "Fruška gora"), `/stations` lists all available stations as deep links
-  you can tap directly, `/rajac` is a shortcut for a specific station
-  with richer data (fog risk, trail state, hiking index, rapid-change alerts),
-  and `/map` sends a live wind map image (see below).
+  "Fruška gora")
+- `/stations` lists all available stations as deep links you can tap
+  directly
+- `/rajac` is a shortcut for a specific station with richer data (fog risk,
+  trail state, hiking index, rapid-change alerts)
+- `/map` sends a live wind map image (see below)
 
-Data fetching, message formatting, and bot command handling live in
-separate modules, so the same underlying data can be reused by either
-interface without duplication.
+Data fetching, message formatting, the wind map and bot command handling
+live in separate modules.
 
 ```
-[station APIs] --(httpx, async)--> [aggregator] --+--> [FastAPI REST API]
-                                                    +--> [Telegram bot]
+[station APIs] --(httpx, async)--> [weather.py / windmap.py] --> [formatter.py] --> [Telegram bot]
 ```
 
 ## Features
 
 - Aggregates multiple independent station APIs behind one consistent shape
-- Async, concurrent fetching (httpx) -- multi-station requests don't block
-  on each other
 - One custom station (Rajac) has a different upstream shape entirely
   (fog risk, trail conditions, rapid-change alerts) and is normalized into
   the same interface as the standard stations
@@ -58,30 +54,29 @@ interface without duplication.
   Rajac is not on the map. Maps are cached for 2 minutes and the model
   grid for 1 hour, to stay within Open-Meteo's free limits
 - Diacritic-insensitive station name matching for typing convenience
-- Per-station error isolation -- one failing station doesn't break a
-  multi-station request
 
 ## Tech stack
 
-Python · FastAPI · httpx (async) · python-telegram-bot · matplotlib
+Python · httpx (async) · python-telegram-bot · matplotlib
 
 ## Project structure
 
 ```
 .
-├── main.py           # FastAPI app and routes
-├── weather.py         # station data fetching, normalization, name matching
+├── telegram_bot.py     # bot commands and handlers
+├── weather.py          # station data fetching, normalization, name matching
 ├── formatter.py        # Telegram message formatting (HTML)
 ├── windmap.py          # /map wind map: data fetching and drawing
 ├── data/borders.json   # country borders for the map (Natural Earth)
-└── telegram_bot.py      # bot commands and handlers
+├── requirements.txt    # Python dependencies
+└── deploy/deploy.sh    # update the bot on the Oracle Cloud VM
 ```
 
 ## Running locally
 
 ```bash
-git clone https://github.com/pythonpetar-cloud/REPO-NAME.git
-cd REPO-NAME
+git clone https://github.com/pythonpetar-cloud/serbian-local-meteo-stations-data.git
+cd serbian-local-meteo-stations-data
 pip install -r requirements.txt
 ```
 
@@ -92,13 +87,7 @@ TELEGRAM_BOT_TOKEN=your_bot_token
 BOT_USERNAME=your_bot_username
 ```
 
-Run the API:
-
-```bash
-uvicorn main:app --reload
-```
-
-Run the Telegram bot (separate process):
+Run the bot:
 
 ```bash
 python telegram_bot.py
@@ -125,4 +114,4 @@ Logs: `ssh -i ~/.ssh/oracle_vm_key ubuntu@152.70.46.131 'journalctl -u meteo-bot
 ## Status
 
 Actively used. Next steps: additional stations, and possibly a simple web
-dashboard alongside the API and bot.
+dashboard alongside the bot.
