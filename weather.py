@@ -1,7 +1,7 @@
 from __future__ import annotations
 import sys
 import httpx
-from datetime import datetime
+from datetime import datetime, timezone
 import unicodedata
 
 print(sys.version)
@@ -83,6 +83,21 @@ def kmh_to_ms(value):
     return round(float(value) / 3.6, 1)
 
 
+def data_age_seconds(value) -> int | None:
+    if not value:
+        return None
+
+    try:
+        observed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+    if observed.tzinfo is None:
+        return None
+
+    return int((datetime.now(timezone.utc) - observed).total_seconds())
+
+
 async def get_rajac_data():
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(CUSTOM_STATIONS[25]["url"])
@@ -99,6 +114,9 @@ async def get_rajac_data():
         "station": "Rajac",
         "station_id": 25,
         "time": format_time(data["nowcast_meta"]["source_observed_at"]),
+        "data_age_sec": data_age_seconds(
+            data["nowcast_meta"]["source_observed_at"]
+        ),
         "conditions": {
             "temperature": rf(v["temp"]),
             "humidity": rf(v["humidity"]),

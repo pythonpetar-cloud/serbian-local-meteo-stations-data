@@ -1,5 +1,3 @@
-
-
 def format_standard_station(data):
     c = data["conditions"]
     w = data["wind"]
@@ -50,6 +48,34 @@ def format_standard_station(data):
     )
 
 
+STALE_AFTER_SEC = 3600
+
+
+def format_age(seconds: int) -> str:
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+
+    if days:
+        return f"{days} day{'s' if days != 1 else ''}"
+    if hours:
+        return f"{hours} hour{'s' if hours != 1 else ''}"
+    return f"{minutes} minute{'s' if minutes != 1 else ''}"
+
+
+def stale_warning(data) -> str:
+    age = data.get("data_age_sec")
+
+    if age is None or age <= STALE_AFTER_SEC:
+        return ""
+
+    return (
+        f"⚠️ <b>STATION OFFLINE</b>\n"
+        f"Data is {format_age(age)} old. "
+        f"Values below are not current.\n\n"
+    )
+
+
 def format_rajac(data):
     c = data["conditions"]
     w = data["wind"]
@@ -62,6 +88,8 @@ def format_rajac(data):
         f"🕐 {data['time']}\n"
         f"━━━━━━━━━━━━━━━━━━\n\n"
 
+        f"{stale_warning(data)}"
+
         f"🌡️ <b>CONDITIONS</b>\n"
         f"Temperature: {c['temperature']}°C\n"
         f"Humidity: {c['humidity']}%\n"
@@ -73,7 +101,8 @@ def format_rajac(data):
         f"Speed: {w['speed_ms']} m/s ({w['speed']} km/h)\n"
         f"Direction: {w['angle']}°\n"
         f"Gusts: {w['gust_ms']} m/s ({w['gust']} km/h)\n"
-        f"Gust change: {w['gust_delta_10min_ms']:+} m/s\n\n"
+        f"Gust change: "
+        f"{'N/A' if w['gust_delta_10min_ms'] is None else format(w['gust_delta_10min_ms'], '+') + ' m/s'}\n\n"
 
         f"🌧️ <b>RAIN</b>\n"
         f"Rate: {r['rate']} mm/h\n"
