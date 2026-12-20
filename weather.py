@@ -115,6 +115,17 @@ def data_age_seconds(value) -> int | None:
     return int((datetime.now(timezone.utc) - observed).total_seconds())
 
 
+def wind_pair(value, unit: str):
+    """Return (km/h, m/s) for a wind value given in m/s or km/h."""
+    if value is None:
+        return None, None
+
+    value = float(value)
+    if unit == "m/s":
+        return round(value * 3.6, 1), round(value, 1)
+    return round(value, 2), round(value / 3.6, 1)
+
+
 async def get_rajac_data():
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(CUSTOM_STATIONS[25]["url"])
@@ -123,9 +134,14 @@ async def get_rajac_data():
         data = resp.json()
 
     v = data["values"]
+    # Rajac declares its units; wind is "m/s" (not km/h like flumen.club)
+    wind_unit = data.get("units", {}).get("wind", "m/s")
+    speed_kmh, speed_ms = wind_pair(v["wind_speed"], wind_unit)
+    gust_kmh, gust_ms = wind_pair(v["wind_gust"], wind_unit)
     d = data["derived"]
     f = data["rapid_change_flags"]
     deltas = data["nowcast_meta"]["recent_deltas"]
+    delta_kmh, delta_ms = wind_pair(deltas["gust_10min"], wind_unit)
 
     return {
         "station": "Rajac",
@@ -143,16 +159,16 @@ async def get_rajac_data():
         },
 
         "wind": {
-            "speed": rf(v["wind_speed"]),
-            "speed_ms": kmh_to_ms(v["wind_speed"]),
+            "speed": speed_kmh,
+            "speed_ms": speed_ms,
 
             "angle": rf(v["wind_dir"]),
 
-            "gust": rf(v["wind_gust"]),
-            "gust_ms": kmh_to_ms(v["wind_gust"]),
+            "gust": gust_kmh,
+            "gust_ms": gust_ms,
 
-            "gust_delta_10min": rf(deltas["gust_10min"]),
-            "gust_delta_10min_ms": kmh_to_ms(deltas["gust_10min"]),
+            "gust_delta_10min": delta_kmh,
+            "gust_delta_10min_ms": delta_ms,
         },
 
         "rain": {
