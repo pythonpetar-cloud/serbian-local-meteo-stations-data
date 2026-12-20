@@ -85,10 +85,14 @@ def kmh_to_ms(value):
 
 def local_station_tz():
     try:
-        from zoneinfo import ZoneInfo
+        try:
+            from zoneinfo import ZoneInfo
+        except ImportError:
+            # Python 3.8 (the Oracle VM): pip package backports.zoneinfo
+            from backports.zoneinfo import ZoneInfo
         return ZoneInfo("Europe/Belgrade")
     except Exception:
-        # Python < 3.9 or no tz database: fall back to machine local time
+        # No tz support at all: fall back to machine local time
         return None
 
 

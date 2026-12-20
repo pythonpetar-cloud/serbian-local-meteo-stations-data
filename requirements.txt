@@ -1,0 +1,5 @@
+# Ranges cover both local (Python 3.13) and the Oracle VM (Python 3.8).
+httpx>=0.28,<0.29
+python-telegram-bot>=21.6,<23
+python-dotenv>=1.0.1
+backports.zoneinfo; python_version < "3.9"

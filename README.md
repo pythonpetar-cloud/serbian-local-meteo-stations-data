@@ -90,6 +90,24 @@ Run the Telegram bot (separate process):
 python telegram_bot.py
 ```
 
+## Deploying to the Oracle Cloud VM
+
+The bot runs on an Ubuntu 20.04 VM as the systemd service `meteo-bot`,
+from a git clone in `~/serbian-local-meteo-stations-data` (Python 3.8
+venv). To ship changes, push to `main`, then run:
+
+```bash
+./deploy/deploy.sh
+```
+
+It pulls `origin/main` on the VM, installs requirements and restarts the
+service. Defaults: host `152.70.46.131`, user `ubuntu`, key
+`~/.ssh/oracle_vm_key` (override with `VM_HOST`, `VM_USER`, `SSH_KEY`).
+Keep code compatible with Python 3.8. Don't run the bot locally at the
+same time: Telegram allows only one polling instance per token.
+
+Logs: `ssh -i ~/.ssh/oracle_vm_key ubuntu@152.70.46.131 'journalctl -u meteo-bot -f'`
+
 ## Status
 
 Actively used. Next steps: additional stations, and possibly a simple web
