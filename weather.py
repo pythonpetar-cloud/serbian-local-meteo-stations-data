@@ -76,13 +76,6 @@ def rf(value) -> float | None:
     return round(float(value), 2)
 
 
-def kmh_to_ms(value):
-    if value is None:
-        return None
-
-    return round(float(value) / 3.6, 1)
-
-
 def local_station_tz():
     try:
         try:
@@ -207,6 +200,7 @@ async def get_station_data(station_id: int):
     if station_id == 25:
         return await get_rajac_data()
 
+    # flumen.club sends wind in m/s (its own site shows the raw values as m/s)
     async with httpx.AsyncClient(timeout=10) as client:
 
         now = await client.get(
@@ -293,42 +287,42 @@ async def get_station_data(station_id: int):
         },
 
         "wind": {
-            "speed": rf(now_rec["WIND_SP"]),
-            "speed_ms": kmh_to_ms(now_rec["WIND_SP"]),
+            "speed": wind_pair(now_rec["WIND_SP"], "m/s")[0],
+            "speed_ms": wind_pair(now_rec["WIND_SP"], "m/s")[1],
             "direction": now_rec["WIND_DIR"],
             "angle": rf(now_rec["WIND_ANG"]),
-            "gust": rf(now_rec["WIND_GUST"]),
-            "gust_ms": kmh_to_ms(now_rec["WIND_GUST"]),
-            "max": rf(now_rec["WIND_MAX"]),
-            "max_ms": kmh_to_ms(now_rec["WIND_MAX"]),
+            "gust": wind_pair(now_rec["WIND_GUST"], "m/s")[0],
+            "gust_ms": wind_pair(now_rec["WIND_GUST"], "m/s")[1],
+            "max": wind_pair(now_rec["WIND_MAX"], "m/s")[0],
+            "max_ms": wind_pair(now_rec["WIND_MAX"], "m/s")[1],
 
             "avg_15": {
-                "speed": rf(i15_rec.get("AVG(`WIND_SP`)")),
-                "speed_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_SP`)")),
-                "gust": rf(i15_rec.get("AVG(`WIND_GUST`)")),
-                "gust_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_GUST`)")),
-                "max": rf(i15_rec.get("AVG(`WIND_MAX`)")),
-                "max_ms": kmh_to_ms(i15_rec.get("AVG(`WIND_MAX`)")),
+                "speed": wind_pair(i15_rec.get("AVG(`WIND_SP`)"), "m/s")[0],
+                "speed_ms": wind_pair(i15_rec.get("AVG(`WIND_SP`)"), "m/s")[1],
+                "gust": wind_pair(i15_rec.get("AVG(`WIND_GUST`)"), "m/s")[0],
+                "gust_ms": wind_pair(i15_rec.get("AVG(`WIND_GUST`)"), "m/s")[1],
+                "max": wind_pair(i15_rec.get("AVG(`WIND_MAX`)"), "m/s")[0],
+                "max_ms": wind_pair(i15_rec.get("AVG(`WIND_MAX`)"), "m/s")[1],
                 "direction": dir15,
             },
 
             "avg_30": {
-                "speed": rf(i30_rec.get("AVG(`WIND_SP`)")),
-                "speed_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_SP`)")),
-                "gust": rf(i30_rec.get("AVG(`WIND_GUST`)")),
-                "gust_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_GUST`)")),
-                "max": rf(i30_rec.get("AVG(`WIND_MAX`)")),
-                "max_ms": kmh_to_ms(i30_rec.get("AVG(`WIND_MAX`)")),
+                "speed": wind_pair(i30_rec.get("AVG(`WIND_SP`)"), "m/s")[0],
+                "speed_ms": wind_pair(i30_rec.get("AVG(`WIND_SP`)"), "m/s")[1],
+                "gust": wind_pair(i30_rec.get("AVG(`WIND_GUST`)"), "m/s")[0],
+                "gust_ms": wind_pair(i30_rec.get("AVG(`WIND_GUST`)"), "m/s")[1],
+                "max": wind_pair(i30_rec.get("AVG(`WIND_MAX`)"), "m/s")[0],
+                "max_ms": wind_pair(i30_rec.get("AVG(`WIND_MAX`)"), "m/s")[1],
                 "direction": dir30,
             },
 
             "avg_60": {
-                "speed": rf(i60_rec.get("AVG(`WIND_SP`)")),
-                "speed_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_SP`)")),
-                "gust": rf(i60_rec.get("AVG(`WIND_GUST`)")),
-                "gust_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_GUST`)")),
-                "max": rf(i60_rec.get("AVG(`WIND_MAX`)")),
-                "max_ms": kmh_to_ms(i60_rec.get("AVG(`WIND_MAX`)")),
+                "speed": wind_pair(i60_rec.get("AVG(`WIND_SP`)"), "m/s")[0],
+                "speed_ms": wind_pair(i60_rec.get("AVG(`WIND_SP`)"), "m/s")[1],
+                "gust": wind_pair(i60_rec.get("AVG(`WIND_GUST`)"), "m/s")[0],
+                "gust_ms": wind_pair(i60_rec.get("AVG(`WIND_GUST`)"), "m/s")[1],
+                "max": wind_pair(i60_rec.get("AVG(`WIND_MAX`)"), "m/s")[0],
+                "max_ms": wind_pair(i60_rec.get("AVG(`WIND_MAX`)"), "m/s")[1],
                 "direction": dir60,
             },
         },
