@@ -3,13 +3,7 @@ from __future__ import annotations
 import os
 import time
 from dotenv import load_dotenv
-from telegram import (
-    Update,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    InputMediaPhoto,
-)
-from telegram.constants import ChatAction
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -24,7 +18,6 @@ from weather import (
 )
 
 from formatter import format_station
-from windmap import VIEWS, build_wind_map, parse_view
 
 load_dotenv()
 
@@ -83,9 +76,7 @@ async def start(
         "local meteorological stations.\n\n"
         "<b>Commands:</b>\n\n"
         "/stations - list available stations\n"
-        "/station NAME - get station weather\n"
-        "/map - live wind map of all stations\n"
-        "/map serbia - wind map of Serbia\n\n"
+        "/station NAME - get station weather\n\n"
         "<b>Example:</b>\n"
         "/station Fruška gora\n"
         "/station fruska gora"
@@ -209,76 +200,6 @@ async def refresh_station(
                             "You can refresh in 20 seconds!️", show_alert=True)
 
 
-def map_keyboard(current: str) -> InlineKeyboardMarkup:
-    """Region buttons under the wind map; the current one is marked."""
-    buttons = [
-        InlineKeyboardButton(
-            ("• " if key == current else "") + title,
-            callback_data=f"map_{key}",
-        )
-        for key, (title, _, _) in VIEWS.items()
-    ]
-    return InlineKeyboardMarkup([buttons[:2], buttons[2:]])
-
-
-async def wind_map(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE,
-):
-    view = parse_view(" ".join(context.args or []))
-
-    if view is None:
-        await update.message.reply_text(
-            "❌ Unknown region.\n\n"
-            "Use /map, /map serbia, /map croatia or /map montenegro."
-        )
-        return
-
-    await update.message.chat.send_action(ChatAction.UPLOAD_PHOTO)
-
-    try:
-        png, caption = await build_wind_map(view)
-    except Exception:
-        await update.message.reply_text(
-            "❌ Could not build the wind map right now.\n"
-            "Please try again in a minute."
-        )
-        return
-
-    await update.message.reply_photo(
-        photo=png,
-        caption=caption,
-        parse_mode="HTML",
-        reply_markup=map_keyboard(view),
-    )
-
-
-async def switch_map(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE,
-):
-    """Handle the region buttons: redraw the map in the same message."""
-    query = update.callback_query
-    view = query.data.replace("map_", "")
-
-    if view not in VIEWS:
-        await query.answer()
-        return
-
-    await query.answer("Drawing map…")
-
-    try:
-        png, caption = await build_wind_map(view)
-        await query.edit_message_media(
-            InputMediaPhoto(media=png, caption=caption, parse_mode="HTML"),
-            reply_markup=map_keyboard(view),
-        )
-    except Exception:
-        await query.answer(
-            "Could not build the wind map right now.", show_alert=True
-        )
-
-
 async def station_list(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -319,8 +240,6 @@ def main():
     app.add_handler(CommandHandler("stations", station_list))
     app.add_handler(CommandHandler("station", station))
     app.add_handler(CommandHandler("rajac", rajac))
-    app.add_handler(CommandHandler("map", wind_map))
-    app.add_handler(CallbackQueryHandler(switch_map, pattern=r"^map_[a-z]+$"))
     app.add_handler(CallbackQueryHandler(refresh_station, pattern=r"^refresh_\d+$"))
 
     print("🪂 Telegram bot started...")

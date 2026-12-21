@@ -3,4 +3,3 @@ httpx>=0.28,<0.29
 python-telegram-bot>=21.6,<23
 python-dotenv>=1.0.1
 backports.zoneinfo; python_version < "3.9"
-matplotlib>=3.7,<3.11

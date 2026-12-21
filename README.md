@@ -24,13 +24,12 @@ The project is a Telegram bot (`python-telegram-bot`):
   directly
 - `/rajac` is a shortcut for a specific station with richer data (fog risk,
   trail state, hiking index, rapid-change alerts)
-- `/map` sends a live wind map image (see below)
 
-Data fetching, message formatting, the wind map and bot command handling
-live in separate modules.
+Data fetching, message formatting and bot command handling live in
+separate modules.
 
 ```
-[station APIs] --(httpx, async)--> [weather.py / windmap.py] --> [formatter.py] --> [Telegram bot]
+[station APIs] --(httpx, async)--> [weather.py] --> [formatter.py] --> [Telegram bot]
 ```
 
 ## Features
@@ -44,20 +43,11 @@ live in separate modules.
   km/h is derived as m/s × 3.6
 - Telegram deep-linking: tapping a station in `/stations` opens the bot
   with that station pre-selected, no typing required
-- `/map` wind map: a freshly drawn image of the whole flumen.club network
-  (Croatia, Serbia, Bosnia and Herzegovina, Montenegro). Model wind from
-  Open-Meteo is the background colour and streamlines; each station's
-  measured wind is a coloured dot with its speed in m/s and an arrow
-  pointing where the wind blows. `/map serbia`, `/map croatia` and
-  `/map montenegro` zoom in (Serbian names work too), buttons under the
-  image switch region, and the caption lists the five strongest stations.
-  Rajac is not on the map. Maps are cached for 2 minutes and the model
-  grid for 1 hour, to stay within Open-Meteo's free limits
 - Diacritic-insensitive station name matching for typing convenience
 
 ## Tech stack
 
-Python · httpx (async) · python-telegram-bot · matplotlib
+Python · httpx (async) · python-telegram-bot
 
 ## Project structure
 
@@ -66,8 +56,6 @@ Python · httpx (async) · python-telegram-bot · matplotlib
 ├── telegram_bot.py     # bot commands and handlers
 ├── weather.py          # station data fetching, normalization, name matching
 ├── formatter.py        # Telegram message formatting (HTML)
-├── windmap.py          # /map wind map: data fetching and drawing
-├── data/borders.json   # country borders for the map (Natural Earth)
 ├── requirements.txt    # Python dependencies
 └── deploy/deploy.sh    # update the bot on the Oracle Cloud VM
 ```
